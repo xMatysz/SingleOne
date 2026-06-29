@@ -1,0 +1,113 @@
+@page "/spending"
+@using System.Globalization
+@attribute [StreamRendering]
+@rendermode InteractiveServer
+@inject IStringLocalizer<Spending> Loc
+
+
+<PageTitle>Spending</PageTitle>
+<h1>Spending</h1>
+
+<ul>
+    <li><b>CurrentCulture</b>: @CultureInfo.CurrentCulture</li>
+    <li><b>CurrentUICulture</b>: @CultureInfo.CurrentUICulture</li>
+</ul>
+
+<p>
+    @Loc["Hello"]
+</p>
+
+<p>
+    @_hello
+</p>
+
+@if (_spends.Count == 0)
+{
+    <p>Loading...</p>
+}
+else
+{
+    <table class="table">
+        <thead>
+        <tr>
+            <th>Amount</th>
+            <th>Category</th>
+        </tr>
+        </thead>
+        <tbody>
+        @foreach (var spend in _spends)
+        {
+            <tr>
+
+                <td>@spend.Amount</td>
+                <td>@spend.Category</td>
+            </tr>
+        }
+        <tr>
+            <td><input type="text" , @bind="amountInput"/></td>
+            <td>
+                <InputSelect TValue="SpendCategory" @bind-Value="categoryInput">
+                    @foreach (var spend in Enum.GetValues<SpendCategory>())
+                    {
+                        <option value="@spend">@spend</option>
+                    }
+                </InputSelect>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+    <button
+        @onclick="@(() => _spends.Add(Spend.Create(decimal.Parse(amountInput), categoryInput)))">
+        Add
+    </button>
+}
+
+@foreach (var category in Enum.GetValues<SpendCategory>())
+{
+    var allSpends = _spends.Where(x => x.Category == category).ToArray();
+    <h1>You spent: @allSpends.Sum(x => x.Amount) (@string.Join(", ", allSpends.Select(x => x.Amount))) on @Loc[$"category-{category.ToString().ToLowerInvariant()}"]</h1>
+}
+
+@code
+{
+    private string amountInput = "0";
+    private SpendCategory categoryInput = SpendCategory.Food;
+
+    private enum SpendCategory
+    {
+        Life = 0,
+        Shopping = 1,
+        Food = 2
+    }
+
+    private record Spend(decimal Amount, SpendCategory Category)
+    {
+        public static Spend Create(decimal amount, SpendCategory category)
+        {
+            var am = decimal.Round(amount, 2);
+            return new Spend(am, category);
+        }
+    }
+
+    private readonly List<Spend> _spends = [];
+
+    private string _hello;
+    protected override void OnInitialized()
+    {
+        _hello = Loc["Hello"];
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        const int amountOfSpends = 5;
+        await Task.Delay(Random.Shared.Next(100, 1000));
+
+        for (var i = 0; i < amountOfSpends; i++)
+        {
+            var amount = (decimal)double.Round(Random.Shared.Next(0, 100) + Random.Shared.NextDouble(), 2);
+            var category = (SpendCategory)Random.Shared.Next(0, 3);
+            _spends.Add(Spend.Create(amount, category));
+        }
+    }
+
+}

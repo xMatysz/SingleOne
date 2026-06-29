@@ -1,0 +1,19 @@
+@using System.Globalization
+@inject NavigationManager Nav
+@rendermode InteractiveServer
+
+<select value="@_selectedCulture" @onchange="OnChange">
+    <option value="en-US">English</option>
+    <option value="pl-PL">Polski</option>
+</select>
+
+@code {
+    private string _selectedCulture = CultureInfo.CurrentUICulture.Name;
+
+    private void OnChange(ChangeEventArgs e)
+    {
+        _selectedCulture = e.Value?.ToString() ?? "en-US";
+
+        Nav.NavigateTo($"/culture/{_selectedCulture}", forceLoad: true);
+    }
+}
